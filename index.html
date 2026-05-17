@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEGIS Portal - LLM Ingestion Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Modern Tech Font */
+        @import url('https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@300;500;700&family=Quantico:wght@700&display=swap');
+        
+        body { 
+            background-color: #030406; 
+            color: #afb7c4; 
+            font-family: 'Chivo Mono', monospace; 
+            overflow: hidden; /* Modern look, inner scroll only */
+            height: 100vh;
+        }
+        
+        .project-title { font-family: 'Quantico', sans-serif; letter-spacing: -1px; }
+        
+        .stealth-panel {
+            background-color: #0b0d11;
+            border: 1px solid #1c1f26;
+        }
+
+        .alert-flash {
+            animation: flash red 1s infinite;
+        }
+        @keyframes flash {
+            50% { opacity: 0.3; }
+        }
+
+        .action-btn {
+            background-color: #fff;
+            color: #000;
+            transition: all 0.2s ease;
+        }
+        .action-btn:hover {
+            background-color: #afb7c4;
+            transform: scale(0.98);
+        }
+
+        /* Custom Scrollbar for modern feel */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #030406; }
+        ::-webkit-scrollbar-thumb { background: #1c1f26; border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: #afb7c4; }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <div class="w-full stealth-panel h-10 flex items-center justify-between px-4 border-b border-b-[#1c1f26] text-xs">
+        <div class="flex items-center gap-3">
+            <span class="w-2 h-2 rounded-full bg-green-500"></span>
+            <span class="project-title text-white font-bold text-sm tracking-tight">PROJECT AEGIS // MONITOR NODE</span>
+        </div>
+        <div class="text-xs flex gap-4 text-[#5c6370]">
+            <span>LOC: WAH_CANTT // PK</span>
+            <span id="currentTime">--:--:--</span>
+        </div>
+    </div>
+
+    <div class="flex-grow grid grid-cols-1 md:grid-cols-12 gap-2 p-2">
+        
+        <div class="md:col-span-3 flex flex-col gap-2">
+            <div class="stealth-panel rounded p-4 flex flex-col items-center justify-center h-48">
+                <p class="text-xs text-[#5c6370] uppercase tracking-wider mb-2">Ingestion Status</p>
+                <div id="statusIcon" class="text-5xl text-[#1c1f26] mb-2">
+                    <i class="fa-solid fa-circle-notch"></i>
+                </div>
+                <h3 id="decisionText" class="text-4xl font-bold project-title text-[#1c1f26]">---</h3>
+            </div>
+
+            <div class="stealth-panel rounded p-4 grid grid-cols-2 gap-3 text-center">
+                <div class="border border-[#1c1f26] p-2 rounded">
+                    <p class="text-[10px] text-[#5c6370] uppercase">Rule Score</p>
+                    <h3 id="ruleScore" class="text-2xl font-bold text-white">0.0</h3>
+                </div>
+                <div class="border border-[#1c1f26] p-2 rounded">
+                    <p class="text-[10px] text-[#5c6370] uppercase">Semantic Score</p>
+                    <h3 id="semanticScore" class="text-2xl font-bold text-white">0.0</h3>
+                </div>
+                <div class="col-span-2 text-[10px] text-[#5c6370]">Detected Lang: <span id="langText" class="text-white">--</span></div>
+            </div>
+            
+            <div class="stealth-panel rounded p-3 text-[11px] text-[#5c6370] space-y-1">
+                <div>Framework: sentinel_0.1.1</div>
+                <div id="latencyText">Latency: -- ms</div>
+                <div id="intentText">Vector Intent: --</div>
+            </div>
+        </div>
+
+        <div class="md:col-span-9 stealth-panel rounded p-4 flex flex-col">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-xs font-bold text-white uppercase tracking-widest">
+                    <i class="fa-solid fa-code mr-2 text-[#5c6370]"></i>LLM Payload Ingestion
+                </h2>
+                <span class="text-[10px] text-[#5c6370]">Input required</span>
+            </div>
+            <textarea id="userInput" 
+                class="w-full flex-grow bg-[#030406] border border-[#1c1f26] rounded p-4 text-[#e2e8f0] focus:outline-none focus:border-[#afb7c4] resize-none font-mono text-sm leading-relaxed" 
+                placeholder="Paste telemetry data or prompt payload here for security auditing..."></textarea>
+            
+            <div class="flex gap-2 mt-3">
+                <button id="scanBtn" class="flex-grow action-btn font-bold py-3 rounded uppercase tracking-wider text-xs">
+                    <i class="fa-solid fa-radar mr-2"></i>Analyze Threat Vector
+                </button>
+                <button id="clearBtn" class="px-4 border border-[#1c1f26] rounded text-[#5c6370] hover:border-[#afb7c4] hover:text-white transition-all">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="w-full stealth-panel h-40 border-t border-t-[#1c1f26] p-3 flex flex-col">
+        <div class="flex justify-between items-center border-b border-b-[#1c1f26] pb-1 mb-2">
+            <h2 class="text-xs font-bold text-[#5c6370] uppercase tracking-widest">
+                <i class="fa-solid fa-tower-broadcast mr-2 animate-pulse"></i>Real-time Audit Stream
+            </h2>
+            <button id="clearLogsBtn" class="text-[10px] text-[#5c6370] hover:text-white">[Clear Stream]</button>
+        </div>
+        <div id="auditLog" class="flex-grow overflow-x-auto font-mono text-[11px] flex gap-2 items-start py-1">
+            <div id="logPlaceholder" class="text-[#5c6370] italic">Awaiting node telemetry...</div>
+        </div>
+    </div>
+
+    <script>
+        // Real-time clock update
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('currentTime').innerText = now.toLocaleTimeString('en-GB');
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Clear input logic
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            document.getElementById('userInput').value = '';
+        });
+        
+        // Clear logs logic
+        document.getElementById('clearLogsBtn').addEventListener('click', () => {
+            const logBox = document.getElementById('auditLog');
+            logBox.innerHTML = '<div id="logPlaceholder" class="text-[#5c6370] italic">Stream reset. Awaiting telemetry...</div>';
+        });
+
+        // Main Analysis Logic
+        document.getElementById('scanBtn').addEventListener('click', async () => {
+            const input = document.getElementById('userInput').value;
+            if (!input.trim()) return;
+
+            const logBox = document.getElementById('auditLog');
+            const placeholder = document.getElementById('logPlaceholder');
+            const scanBtn = document.getElementById('scanBtn');
+            const startTime = performance.now();
+
+            // Set loading state
+            scanBtn.innerHTML = `<i class="fa-solid fa-spinner animate-spin mr-2"></i>Processing Vector`;
+            scanBtn.classList.add('opacity-50');
+
+            try {
+                // IMPORTANT: Make sure this route matches your Python app main.py (e.g., /scan or /api/scan)
+                const response = await fetch('/scan', { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: input })
+                });
+                
+                const data = await response.json();
+                const latency = Math.round(performance.now() - startTime);
+
+                // --- UPDATE TELEMETRY PANELS ---
+                document.getElementById('latencyText').innerText = `Latency: ${latency} ms`;
+                document.getElementById('ruleScore').innerText = data.rule_score ? data.rule_score.toFixed(1) : "0.0";
+                document.getElementById('semanticScore').innerText = data.semantic_score ? data.semantic_score.toFixed(1) : "0.0";
+                document.getElementById('langText').innerText = (data.language || 'EN').toUpperCase();
+                document.getElementById('intentText').innerText = `Intent: ${data.intent || 'SAFE_CONTENT'}`;
+
+                // --- UPDATE FINAL DECISION STATUS ---
+                const decisionEl = document.getElementById('decisionText');
+                const iconEl = document.getElementById('statusIcon');
+                
+                decisionEl.innerText = data.decision || 'PASS';
+
+                if (data.decision === 'BLOCK') {
+                    decisionEl.className = 'text-4xl font-bold project-title text-red-600 alert-flash';
+                    iconEl.innerHTML = `<i class="fa-solid fa-user-shield text-red-600 alert-flash"></i>`;
+                } else {
+                    decisionEl.className = 'text-4xl font-bold project-title text-green-500';
+                    iconEl.innerHTML = `<i class="fa-solid fa-shield text-green-500"></i>`;
+                }
+
+                // --- ADD HORIZONTAL STREAM LOG ---
+                const timeStr = new Date().toLocaleTimeString('en-GB');
+                const logEntry = document.createElement('div');
+                logEntry.className = 'stealth-panel rounded p-2 flex-shrink-0 w-64 border border-[#1c1f26]';
+                
+                logEntry.innerHTML = `
+                    <div class="flex justify-between items-center mb-1 border-b border-b-[#1c1f26] pb-1">
+                        <span class="text-white font-bold">[${timeStr}]</span>
+                        <span class="${data.decision === 'BLOCK' ? 'text-red-500' : 'text-green-500'} font-bold">STATUS: ${data.decision || 'PASS'}</span>
+                    </div>
+                    <div class="text-[#5c6370]">Lang: <span class="text-white">${(data.language || 'EN').toUpperCase()}</span> | R: ${data.rule_score.toFixed(1)} | S: ${data.semantic_score.toFixed(1)}</div>
+                    <div class="text-[#5c6370] truncate">Int: ${data.intent || 'Safe Content'}</div>
+                `;
+                
+                // Remove placeholder on first log
+                if(placeholder) placeholder.remove();
+                
+                // Add new log to the start of the stream
+                logBox.prepend(logEntry);
+
+            } catch (error) {
+                console.error("Vector Analysis Error:", error);
+                const errorLog = document.createElement('div');
+                errorLog.className = 'stealth-panel rounded p-2 flex-shrink-0 w-64 border border-red-900 text-red-500';
+                errorLog.innerText = `[ERROR] Connection lost to analysis node. Check server status.`;
+                if(placeholder) placeholder.remove();
+                logBox.prepend(errorLog);
+            } finally {
+                // Reset button state
+                scanBtn.innerHTML = `<i class="fa-solid fa-radar mr-2"></i>Analyze Threat Vector`;
+                scanBtn.classList.remove('opacity-50');
+            }
+        });
+    </script>
+</body>
+</html>

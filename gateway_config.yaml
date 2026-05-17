@@ -1,0 +1,15 @@
+# app/config/gateway_config.yaml
+thresholds:
+  rule_injection: 0.60
+  semantic_injection: 0.75
+  final_risk_block: 0.80
+  final_risk_mask: 0.50
+
+weights:
+  pii_weight: 0.20
+  secret_weight: 0.30
+
+supported_languages:
+  - en
+  - ur
+  - ko

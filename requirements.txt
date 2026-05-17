@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+presidio-analyzer
+presidio-anonymizer
+scikit-learn
+pandas
+pyyaml
